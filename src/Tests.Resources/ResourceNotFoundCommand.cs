@@ -12,6 +12,6 @@ public class ResourceNotFoundCommand : Command
 
     protected override Task ExecuteAsync(ICommandExecutionContext executionContext)
     {
-        throw new EntityNotFoundException(Id);
+        throw new EntityNotFoundException(typeof(NotFoundEntity), Id);
     }
 }
