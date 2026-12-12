@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Dapper;
 using IOKode.OpinionatedFramework.Ensuring;
 using IOKode.OpinionatedFramework.Ensuring.Ensurers;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.ServiceLocation;
 using IOKode.OpinionatedFramework.Tests.NHibernate.Postgres.Config;
@@ -43,6 +44,53 @@ public class QueryExecutorTests(NHibernateTestsFixture fixture, ITestOutputHelpe
         Assert.NotNull(result);
         Assert.Equal("1", result.Id);
         Assert.Equal("USA", result.Address.CountryCode.IsoCode);
+    }
+
+    [Fact]
+    public async Task QuerySingle_NoResult_ThrowsEmptyQueryResultExceptionWithTheTypeOfTheResult()
+    {
+        // Arrange
+        var queryExecutor = Locator.Resolve<IQueryExecutor>();
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, country_code) VALUES ('1', 'EST');");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<EmptyQueryResultException>(async () =>
+            await queryExecutor.QuerySingleAsync<UserResult>("select * from users where id = '2'"));
+
+        // Assert
+        Assert.Equal(typeof(UserResult), exception.ResultType);
+    }
+
+    [Fact]
+    public async Task QuerySingle_MoreThanOneResult_ThrowsNonUniqueQueryResultExceptionWithTheTypeOfTheResult()
+    {
+        // Arrange
+        var queryExecutor = Locator.Resolve<IQueryExecutor>();
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, country_code) VALUES ('1', 'EST');");
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, country_code) VALUES ('2', 'EST');");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<NonUniqueQueryResultException>(async () =>
+            await queryExecutor.QuerySingleAsync<UserResult>("select * from users"));
+
+        // Assert
+        Assert.Equal(typeof(UserResult), exception.ResultType);
+    }
+
+    [Fact]
+    public async Task QuerySingleOrDefault_MoreThanOneResult_ThrowsNonUniqueQueryResultExceptionWithTheTypeOfTheResult()
+    {
+        // Arrange
+        var queryExecutor = Locator.Resolve<IQueryExecutor>();
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, country_code) VALUES ('1', 'EST');");
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, country_code) VALUES ('2', 'EST');");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<NonUniqueQueryResultException>(async () =>
+            await queryExecutor.QuerySingleOrDefaultAsync<UserResult>("select * from users", null));
+
+        // Assert
+        Assert.Equal(typeof(UserResult), exception.ResultType);
     }
 }
 

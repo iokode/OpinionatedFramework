@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.Operations.Queries;
-using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
 using IOKode.OpinionatedFramework.Resources.Exceptions;
 
 namespace IOKode.OpinionatedFramework.Resources.Middlewares;
@@ -13,7 +13,7 @@ public class ResourceNotFoundQueryMiddleware : QueryMiddleware
         {
             await nextAsync();
         }
-        catch (EmptyResultException)
+        catch (EmptyQueryResultException)
         {
             throw new ResourceNotFoundException();
         }

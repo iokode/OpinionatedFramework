@@ -10,13 +10,11 @@ using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.Facades;
 using IOKode.OpinionatedFramework.Operations.Queries;
-using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
 using IOKode.OpinionatedFramework.Utilities;
 using NHibernate;
 using NHibernate.Multi;
 using NHibernate.Transform;
 using NHibernate.Type;
-using NonUniqueResultException = IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions.NonUniqueResultException;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.NHibernate.QueryExecutor;
 
@@ -172,12 +170,12 @@ public class QueryExecutor(
 
         if (resultCardinality is ResultCardinality.Single or ResultCardinality.SingleOrDefault && results.Length > 1)
         {
-            throw new NonUniqueResultException();
+            throw new NonUniqueQueryResultException(typeof(TResult));
         }
 
         if (resultCardinality is ResultCardinality.Single && results.Length == 0)
         {
-            throw new EmptyResultException();
+            throw new EmptyQueryResultException(typeof(TResult));
         }
     }
 
@@ -221,7 +219,7 @@ public class QueryExecutor(
         {
             var resultSet = resultSets[i];
             var result = await GetBatchResultAsync(batch, i, resultSet.ResultType, context.CancellationToken);
-            EnsureCardinality(resultSet.Cardinality, GetCount(result));
+            EnsureCardinality(resultSet.Cardinality, resultSet.ResultType, GetCount(result));
             results.Add(result);
             ((NHibernateQueryResultSetExecutionContext)context.ResultSets[i]).Results = ((System.Collections.IEnumerable)result).Cast<object>().ToList();
         }
@@ -287,7 +285,7 @@ public class QueryExecutor(
         }
 
         var results = (await sqlQuery.ListAsync<TResult>(context.CancellationToken)).ToList();
-        EnsureCardinality(resultSet.Cardinality, results.Count);
+        EnsureCardinality(resultSet.Cardinality, resultSet.ResultType, results.Count);
         ((NHibernateQueryResultSetExecutionContext)context.ResultSets.Single()).Results = results.Cast<object>().ToList();
         return results;
     }
@@ -424,16 +422,16 @@ public class QueryExecutor(
         return task.GetType().GetProperty(nameof(Task<object>.Result))!.GetValue(task)!;
     }
 
-    private static void EnsureCardinality(QueryCardinality cardinality, int resultCount)
+    private static void EnsureCardinality(QueryCardinality cardinality, Type resultType, int resultCount)
     {
         if (cardinality is QueryCardinality.One or QueryCardinality.ZeroOrOne && resultCount > 1)
         {
-            throw new NonUniqueResultException();
+            throw new NonUniqueQueryResultException(resultType);
         }
 
         if (cardinality is QueryCardinality.One && resultCount == 0)
         {
-            throw new EmptyResultException();
+            throw new EmptyQueryResultException(resultType);
         }
     }
 

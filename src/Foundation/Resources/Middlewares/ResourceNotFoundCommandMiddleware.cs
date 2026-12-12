@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Operations.Commands;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
 using IOKode.OpinionatedFramework.Resources.Exceptions;
 
@@ -18,6 +19,10 @@ public class ResourceNotFoundCommandMiddleware : CommandMiddleware
             throw new ResourceNotFoundException();
         }
         catch (EmptyResultException)
+        {
+            throw new ResourceNotFoundException();
+        }
+        catch (EmptyQueryResultException)
         {
             throw new ResourceNotFoundException();
         }

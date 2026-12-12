@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Threading;
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
 
 namespace IOKode.OpinionatedFramework.Operations.Queries;
 
@@ -49,8 +49,8 @@ public interface IQueryExecutor
     /// <returns>
     /// A task representing the asynchronous operation. The task result contains the single TResult object retrieved from the query.
     /// </returns>
-    /// <exception cref="EmptyResultException">Thrown if the query returns no results.</exception>
-    /// <exception cref="NonUniqueResultException">Thrown if the query returns more than one result.</exception>
+    /// <exception cref="EmptyQueryResultException">The query returns no result.</exception>
+    /// <exception cref="NonUniqueQueryResultException">The query returns more than one result.</exception>
     public Task<TResult> QuerySingleAsync<TResult>(string query, object? parameters, IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -64,7 +64,7 @@ public interface IQueryExecutor
     /// <returns>
     /// A task representing the asynchronous operation. The task result contains the single instance of TResult if one is found, otherwise the default value for TResult.
     /// </returns>
-    /// <exception cref="NonUniqueResultException">Thrown if the query returns more than one result.</exception>
+    /// <exception cref="NonUniqueQueryResultException">The query returns more than one result.</exception>
     public Task<TResult?> QuerySingleOrDefaultAsync<TResult>(string query, object? parameters, IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -92,8 +92,8 @@ public interface IQueryExecutor
     /// <returns>
     /// A task representing the asynchronous operation. The task result contains a single TResult object.
     /// </returns>
-    /// <exception cref="EmptyResultException">Thrown if the query returns no results.</exception>
-    /// <exception cref="NonUniqueResultException">Thrown if the query returns more than one result.</exception>
+    /// <exception cref="EmptyQueryResultException">The query returns no result.</exception>
+    /// <exception cref="NonUniqueQueryResultException">The query returns more than one result.</exception>
     public Task<TResult> QuerySingleAsync<TResult>(string query, IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default)
     {
         return QuerySingleAsync<TResult>(query, null, dbTransaction, cancellationToken);
