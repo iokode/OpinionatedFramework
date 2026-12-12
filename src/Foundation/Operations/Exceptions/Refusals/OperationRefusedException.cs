@@ -8,8 +8,9 @@ namespace IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It is abstract, so that nobody throws it without choosing a category: <see cref="ResourceNotFoundException"/>,
-/// <see cref="RefusedByStateException"/>, <see cref="InvalidInputException"/> or <see cref="NotAllowedException"/>.
+/// Nobody throws it without choosing a category: it is abstract, and only its categories derive from it directly:
+/// <see cref="ResourceNotFoundException"/>, <see cref="RefusedByStateException"/>, <see cref="InvalidInputException"/>
+/// and <see cref="NotAllowedException"/>.
 /// </para>
 /// <para>
 /// Each refusal builds its message from its own data, and that message is published to whoever asked for the
@@ -28,14 +29,14 @@ public abstract class OperationRefusedException : Exception
 
     /// <param name="message">What was refused and why, as it is published to whoever asked for the operation.</param>
     /// <exception cref="ArgumentException"><paramref name="message"/> is <see langword="null"/>, empty or white space.</exception>
-    protected OperationRefusedException(string message) : base(EnsureMessage(message))
+    private protected OperationRefusedException(string message) : base(EnsureMessage(message))
     {
     }
 
     /// <param name="message">What was refused and why, as it is published to whoever asked for the operation.</param>
     /// <param name="inner">The exception that caused the refusal.</param>
     /// <exception cref="ArgumentException"><paramref name="message"/> is <see langword="null"/>, empty or white space.</exception>
-    protected OperationRefusedException(string message, Exception inner) : base(EnsureMessage(message), inner)
+    private protected OperationRefusedException(string message, Exception inner) : base(EnsureMessage(message), inner)
     {
     }
 

@@ -35,6 +35,12 @@ public class ResourceControllersFixture : IAsyncLifetime
     /// </summary>
     public required HttpClient ClientWithoutModelStateInvalidFilter { get; set; }
 
+    /// <summary>
+    /// A client of a host that answers a refusal because whoever asked may not do it with <c>404</c>, and has no prefix
+    /// of the problem types configured.
+    /// </summary>
+    public required HttpClient ClientWithOtherRefusalOptions { get; set; }
+
     public Func<ITestOutputHelper> TestOutputHelperFactory { get; set; } = null!;
     public readonly PostgresContainer PostgresContainer = new();
 
@@ -64,13 +70,18 @@ public class ResourceControllersFixture : IAsyncLifetime
         }).AddApplicationPart(typeof(ResourceControllersFixture).Assembly);
 
         Container.Services.AddOpenApi("v1");
-        Client = await StartHostAsync(suppressModelStateInvalidFilter: false);
-        ClientWithoutModelStateInvalidFilter = await StartHostAsync(suppressModelStateInvalidFilter: true);
+        Client = await StartHostAsync(suppressModelStateInvalidFilter: false,
+            options => options.ProblemTypePrefix = "urn:example:problem:");
+        ClientWithoutModelStateInvalidFilter = await StartHostAsync(suppressModelStateInvalidFilter: true,
+            options => options.ProblemTypePrefix = "urn:example:problem:");
+        ClientWithOtherRefusalOptions = await StartHostAsync(suppressModelStateInvalidFilter: false,
+            options => options.NotAllowedStatusCode = StatusCodes.Status404NotFound);
 
         Container.Initialize();
     }
 
-    private static async Task<HttpClient> StartHostAsync(bool suppressModelStateInvalidFilter)
+    private static async Task<HttpClient> StartHostAsync(bool suppressModelStateInvalidFilter,
+        Action<OperationRefusedOptions> configureRefusals)
     {
         var host = await new HostBuilder()
             .ConfigureWebHost(webBuilder =>
@@ -90,7 +101,8 @@ public class ResourceControllersFixture : IAsyncLifetime
                         .AddApplicationPart(typeof(ResourceControllersFixture).Assembly);
                         services.Configure<ApiBehaviorOptions>(options => options.SuppressModelStateInvalidFilter = suppressModelStateInvalidFilter);
                         services.AddProblemDetails();
-                        services.AddTransient<ResourceNotFoundControllerMiddleware>();
+                        services.Configure(configureRefusals);
+                        services.AddTransient<OperationRefusedControllerMiddleware>();
                         services.AddTransient<UnhandledExceptionControllerMiddleware>();
                         services.AddOpenApi("v1", options =>
                         {
@@ -100,7 +112,7 @@ public class ResourceControllersFixture : IAsyncLifetime
                     .Configure(app =>
                     {
                         app.UseMiddleware<UnhandledExceptionControllerMiddleware>();
-                        app.UseMiddleware<ResourceNotFoundControllerMiddleware>();
+                        app.UseMiddleware<OperationRefusedControllerMiddleware>();
                         app.UseRouting();
                         app.UseEndpoints(endpoints =>
                         {
@@ -118,6 +130,7 @@ public class ResourceControllersFixture : IAsyncLifetime
     {
         Client.Dispose();
         ClientWithoutModelStateInvalidFilter.Dispose();
+        ClientWithOtherRefusalOptions.Dispose();
         await PostgresContainer.DisposeAsync();
     }
 }

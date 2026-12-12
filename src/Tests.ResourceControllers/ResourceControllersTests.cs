@@ -16,16 +16,18 @@ using Xunit.Abstractions;
 
 namespace IOKode.OpinionatedFramework.Tests.ResourceControllers;
 
-public class ResourceControllersTests : IClassFixture<ResourceControllersFixture>
+public partial class ResourceControllersTests : IClassFixture<ResourceControllersFixture>
 {
     private readonly HttpClient client;
     private readonly HttpClient clientWithoutModelStateInvalidFilter;
+    private readonly HttpClient clientWithOtherRefusalOptions;
 
     public ResourceControllersTests(ResourceControllersFixture fixture, ITestOutputHelper output)
     {
         fixture.TestOutputHelperFactory = () => output;
         client = fixture.Client;
         clientWithoutModelStateInvalidFilter = fixture.ClientWithoutModelStateInvalidFilter;
+        clientWithOtherRefusalOptions = fixture.ClientWithOtherRefusalOptions;
     }
 
     [Fact]
@@ -189,7 +191,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task CreateUser_InvalidBody_Returns400WithAnErrorPerFieldByItsJsonPath()
+    public async Task CreateUser_InvalidBody_Returns422WithAnErrorPerFieldByItsJsonPath()
     {
         // Act
         var response = await this.client.PostAsync("/users", new StringContent(
@@ -197,7 +199,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
             Encoding.UTF8, "application/json"));
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(4, errors.Count);
         Assert.Equal(["A name is required."], errors["$.name"]);
@@ -230,7 +232,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task ActionUser_ErrorAboutTheWholeCommand_Returns400UnderTheRoot()
+    public async Task ActionUser_ErrorAboutTheWholeCommand_Returns422UnderTheRoot()
     {
         // Act
         var response = await this.client.PatchAsync("/users/code-41/enable", JsonContent.Create(new
@@ -240,20 +242,20 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
         }));
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["$"], errors.Keys);
         Assert.Equal(["A name is required to enable a user."], errors["$"]);
     }
 
     [Fact]
-    public async Task RetrieveUser_InvalidKey_Returns400ByTheNameOfTheRouteParameter()
+    public async Task RetrieveUser_InvalidKey_Returns422ByTheNameOfTheRouteParameter()
     {
         // Act
         var response = await this.client.GetAsync("/users/code-0");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["code"], errors.Keys);
         Assert.Equal(["The code must be positive."], errors["code"]);
@@ -307,7 +309,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
         var response = await this.client.GetAsync("/search-results?text=&page=1");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["text"], errors.Keys);
         Assert.Equal(["A text to search is required."], errors["text"]);
@@ -435,13 +437,13 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task ListUsers_InvalidQueryParameter_Returns400ByTheNameOfTheQueryParameter()
+    public async Task ListUsers_InvalidQueryParameter_Returns422ByTheNameOfTheQueryParameter()
     {
         // Act
         var response = await this.client.GetAsync("/users/by-key/key1-k1/key2-1?param1=101");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["param1"], errors.Keys);
         Assert.Equal(["The first parameter cannot be greater than 100."], errors["param1"]);
