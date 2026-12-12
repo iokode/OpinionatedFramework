@@ -1,10 +1,14 @@
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Operations.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using IOKode.OpinionatedFramework.Operations.Queries;
-using IOKode.OpinionatedFramework.Resources.Exceptions;
 
 namespace IOKode.OpinionatedFramework.Resources.Middlewares;
 
+/// <summary>
+/// Translates a query that has to return one result and returns none into a <see cref="ResourceNotFoundException"/>
+/// with the type of the result, with the <see cref="EmptyQueryResultException"/> as its inner exception.
+/// </summary>
 public class ResourceNotFoundQueryMiddleware : QueryMiddleware
 {
     public override async Task ExecuteAsync(IQueryExecutionContext executionContext, InvokeNextMiddlewareDelegate nextAsync)
@@ -13,9 +17,9 @@ public class ResourceNotFoundQueryMiddleware : QueryMiddleware
         {
             await nextAsync();
         }
-        catch (EmptyQueryResultException)
+        catch (EmptyQueryResultException exception)
         {
-            throw new ResourceNotFoundException();
+            throw new ResourceNotFoundException(exception.ResultType, exception);
         }
     }
 }

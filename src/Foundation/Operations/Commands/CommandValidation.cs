@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 
 namespace IOKode.OpinionatedFramework.Operations.Commands;
 

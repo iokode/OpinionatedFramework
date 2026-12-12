@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Resources.Exceptions;
 using Microsoft.AspNetCore.Http;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 
 namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
 

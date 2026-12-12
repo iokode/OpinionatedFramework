@@ -1,13 +1,14 @@
 using System;
 using System.Linq;
+using IOKode.OpinionatedFramework.Operations.Commands;
 
-namespace IOKode.OpinionatedFramework.Operations.Commands;
+namespace IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 
 /// <summary>
-/// The exception that is thrown when the data a command receives is not valid. The command is neither prepared nor
-/// executed.
+/// The refusal of a command because the data it received is not admissible. The command is neither prepared nor
+/// executed. Whoever asked can send other data.
 /// </summary>
-public class InvalidInputException : Exception
+public class InvalidInputException : OperationRefusedException
 {
     /// <param name="command">The command whose data is not valid.</param>
     /// <param name="errors">All the errors found while validating the data of <paramref name="command"/>.</param>

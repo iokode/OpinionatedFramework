@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Operations.Commands;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using IOKode.OpinionatedFramework.Operations.Exceptions;
 
 namespace IOKode.OpinionatedFramework.Tests.Foundation.Operations.Commands;

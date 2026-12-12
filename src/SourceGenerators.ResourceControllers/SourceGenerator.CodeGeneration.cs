@@ -471,7 +471,7 @@ public partial class SourceGenerator
         using System.Threading.Tasks;
         using IOKode.OpinionatedFramework;
         using IOKode.OpinionatedFramework.AspNetCoreIntegrations;
-        using IOKode.OpinionatedFramework.Resources.Exceptions;
+        using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
         using IOKode.OpinionatedFramework.Operations.Commands;
         using IOKode.OpinionatedFramework.Operations.Commands.Extensions;
         using IOKode.OpinionatedFramework.Facades;

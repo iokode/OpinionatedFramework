@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Operations.Commands;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using Xunit;
 
 namespace IOKode.OpinionatedFramework.Tests.CommandExecutor;
