@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using IOKode.OpinionatedFramework.AspNetCoreIntegrations.Exceptions;
 using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using Microsoft.AspNetCore.Http;
@@ -107,8 +108,10 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
         var statusCode = options.Value.NotAllowedStatusCode;
         if (statusCode is < 400 or > 499)
         {
-            throw new InvalidOperationException(
-                $"The status code '{statusCode}' configured for a refusal because whoever asked may not do it is not a client error (4xx).");
+            throw new OptionsValidationException(Options.DefaultName, typeof(OperationRefusedOptions),
+            [
+                $"'{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.NotAllowedStatusCode)}' is '{statusCode}', which is not a client error (4xx)."
+            ]);
         }
 
         return statusCode;
@@ -124,8 +127,7 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
         var prefix = options.Value.ProblemTypePrefix;
         if (string.IsNullOrWhiteSpace(prefix))
         {
-            throw new InvalidOperationException(
-                $"The refusal '{refusal.GetType()}' has the code '{refusal.Code}', but no prefix of the problem types is configured to build its type: set '{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.ProblemTypePrefix)}'.");
+            throw new ProblemTypeNotConfiguredException(refusal.GetType(), refusal.Code);
         }
 
         return prefix + refusal.Code;
@@ -165,8 +167,8 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
         {
             if (!parametersByProperty.TryAdd(attribute.PropertyName, attribute.ParameterName))
             {
-                throw new InvalidOperationException(
-                    $"The endpoint '{context.GetEndpoint()!.DisplayName}' says more than once which parameter sets the property '{attribute.PropertyName}' of its command.");
+                throw new DuplicateCommandPropertyParameterException(context.GetEndpoint()!.DisplayName,
+                    attribute.PropertyName);
             }
         }
 
