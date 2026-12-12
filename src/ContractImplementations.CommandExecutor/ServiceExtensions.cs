@@ -1,6 +1,6 @@
 using System;
 using IOKode.OpinionatedFramework.ServiceContainer;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;

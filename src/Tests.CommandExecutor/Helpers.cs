@@ -1,7 +1,7 @@
 using System;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.ServiceLocation;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;
 using IOKode.OpinionatedFramework.ContractImplementations.MicrosoftEALogging;
 using Microsoft.Extensions.DependencyInjection;

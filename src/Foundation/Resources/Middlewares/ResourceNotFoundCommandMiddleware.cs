@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
 using IOKode.OpinionatedFramework.Resources.Exceptions;
 

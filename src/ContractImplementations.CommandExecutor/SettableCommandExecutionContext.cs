@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Common;
 using IOKode.OpinionatedFramework.Internals;
 

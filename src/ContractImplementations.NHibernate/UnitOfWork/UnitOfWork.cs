@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.Exceptions;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder;

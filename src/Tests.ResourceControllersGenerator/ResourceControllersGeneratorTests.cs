@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -161,7 +161,7 @@ public class ResourceControllersGeneratorTests
     {
         var source = $$"""
             using System.Threading.Tasks;
-            using IOKode.OpinionatedFramework.Commands;
+            using IOKode.OpinionatedFramework.Operations.Commands;
             using IOKode.OpinionatedFramework.Resources.Attributes;
 
             namespace Consumer;

@@ -1,7 +1,8 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Queries;
 
 namespace IOKode.OpinionatedFramework.Utilities;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.NHibernate.QueryExecutor;
 

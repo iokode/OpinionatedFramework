@@ -472,10 +472,10 @@ public partial class SourceGenerator
         using IOKode.OpinionatedFramework;
         using IOKode.OpinionatedFramework.AspNetCoreIntegrations;
         using IOKode.OpinionatedFramework.Resources.Exceptions;
-        using IOKode.OpinionatedFramework.Commands;
-        using IOKode.OpinionatedFramework.Commands.Extensions;
+        using IOKode.OpinionatedFramework.Operations.Commands;
+        using IOKode.OpinionatedFramework.Operations.Commands.Extensions;
         using IOKode.OpinionatedFramework.Facades;
-        using IOKode.OpinionatedFramework.Persistence.Queries;
+        using IOKode.OpinionatedFramework.Operations.Queries;
         using Microsoft.AspNetCore.Http;
         using Microsoft.AspNetCore.Mvc;
         using Microsoft.AspNetCore.Mvc.ModelBinding;

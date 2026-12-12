@@ -176,7 +176,7 @@ public partial class SourceGenerator
     private static bool IsSetByMiddleware(IPropertySymbol property)
     {
         return property.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == "IOKode.OpinionatedFramework.Persistence.Queries.SetByMiddlewareAttribute");
+            attribute.AttributeClass?.ToDisplayString() == "IOKode.OpinionatedFramework.Operations.Queries.SetByMiddlewareAttribute");
     }
 
     private static ISet<string> GetAssembliesWithResources(AnalyzerConfigOptionsProvider provider, CancellationToken _)
@@ -210,9 +210,9 @@ public partial class SourceGenerator
     {
         var (compilation, configOptionsProvider) = tuple;
         configOptionsProvider.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
-        var commandBaseSymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Commands.Command");
-        var genericCommandBaseSymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Commands.Command`1");
-        var genericQuerySymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Persistence.Queries.IQuery`1");
+        var commandBaseSymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Operations.Commands.Command");
+        var genericCommandBaseSymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Operations.Commands.Command`1");
+        var genericQuerySymbol = compilation.GetTypeByMetadataName("IOKode.OpinionatedFramework.Operations.Queries.IQuery`1");
 
         if (commandBaseSymbol is null || genericCommandBaseSymbol is null || genericQuerySymbol is null)
         {

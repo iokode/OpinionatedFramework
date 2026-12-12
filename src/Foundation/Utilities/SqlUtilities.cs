@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Queries;
 
 namespace IOKode.OpinionatedFramework.Utilities;
 

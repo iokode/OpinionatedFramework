@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.ServiceContainer;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Facades;
-using Command = IOKode.OpinionatedFramework.Commands.Command;
+using Command = IOKode.OpinionatedFramework.Operations.Commands.Command;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;
 

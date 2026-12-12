@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;
 

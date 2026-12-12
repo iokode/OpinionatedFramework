@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 
 namespace IOKode.OpinionatedFramework.Tests.ResourceControllers.Config;
 
