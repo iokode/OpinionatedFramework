@@ -13,8 +13,7 @@ namespace IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 /// and <see cref="NotAllowedException"/>.
 /// </para>
 /// <para>
-/// Each refusal builds its message from its own data, and that message is published to whoever asked for the
-/// operation, so it says what was refused and why, never details of the code.
+/// Each refusal builds its message from its own data: a readable sentence that says what was refused and why.
 /// </para>
 /// <para>
 /// A refusal is thrown by the operation itself or by a middleware of its pipeline. It is built without its operation:
@@ -27,13 +26,13 @@ public abstract class OperationRefusedException : Exception
     private Type? operation;
     private OperationKind operationKind;
 
-    /// <param name="message">What was refused and why, as it is published to whoever asked for the operation.</param>
+    /// <param name="message">A readable sentence that says what was refused and why.</param>
     /// <exception cref="ArgumentException"><paramref name="message"/> is <see langword="null"/>, empty or white space.</exception>
     private protected OperationRefusedException(string message) : base(EnsureMessage(message))
     {
     }
 
-    /// <param name="message">What was refused and why, as it is published to whoever asked for the operation.</param>
+    /// <param name="message">A readable sentence that says what was refused and why.</param>
     /// <param name="inner">The exception that caused the refusal.</param>
     /// <exception cref="ArgumentException"><paramref name="message"/> is <see langword="null"/>, empty or white space.</exception>
     private protected OperationRefusedException(string message, Exception inner) : base(EnsureMessage(message), inner)
