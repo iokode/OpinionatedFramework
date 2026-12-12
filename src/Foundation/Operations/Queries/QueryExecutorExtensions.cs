@@ -41,7 +41,7 @@ public static class QueryExecutorExtensions
         // reflection that invokes it, so that it can be handled by its own type.
         var parameters = mapParametersMethod.Invoke(query, BindingFlags.DoNotWrapExceptions, null,
             Array.Empty<object?>(), null);
-        var rawResultSets = await queryExecutor.QueryResultSetsAsync(query.ResultSets, query.Directives, parameters, null, cancellationToken);
+        var rawResultSets = await queryExecutor.QueryResultSetsAsync(queryType, query.ResultSets, query.Directives, parameters, null, cancellationToken);
         var mapResultArguments = GetMapResultArguments(mapResultMethod, queryType, query.ResultSets, rawResultSets);
 
         return (TResult) mapResultMethod.Invoke(query, BindingFlags.DoNotWrapExceptions, null, mapResultArguments,

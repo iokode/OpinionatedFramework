@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.Facades;
+using IOKode.OpinionatedFramework.Operations;
 using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.Utilities;
 using NHibernate;
@@ -48,11 +49,12 @@ public class QueryExecutor(
         return results.FirstOrDefault(); // Exception related to single or default already thrown by QueryAsync
     }
 
-    public async Task<IReadOnlyList<object>> QueryResultSetsAsync(IReadOnlyList<QueryResultSet> resultSets, IReadOnlyList<string> directives, object? parameters,
+    public async Task<IReadOnlyList<object>> QueryResultSetsAsync(Type? queryType, IReadOnlyList<QueryResultSet> resultSets, IReadOnlyList<string> directives, object? parameters,
         IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default)
     {
         var context = new NHibernateQueryExecutionExecutorContext
         {
+            QueryType = queryType,
             CancellationToken = cancellationToken,
             Directives = directives.ToList(),
             HasMultipleResultSets = resultSets.Count > 1,
@@ -67,7 +69,8 @@ public class QueryExecutor(
         await using var scope = Container.Advanced.CreateScope();
         Log.Trace("Invoking query pipeline...");
 
-        await InvokeResultSetsMiddlewarePipelineAsync(resultSets, context, 0);
+        await OperationBoundary.InvokeAsync(queryType, OperationKind.Query,
+            () => InvokeResultSetsMiddlewarePipelineAsync(resultSets, context, 0));
 
         Log.Trace("Invoked query pipeline.");
 
@@ -79,6 +82,7 @@ public class QueryExecutor(
     {
         var context = new NHibernateQueryExecutionExecutorContext
         {
+            QueryType = null,
             CancellationToken = cancellationToken,
             Directives = SqlUtilities.GetDirectives(query).ToList(),
             HasMultipleResultSets = false,
@@ -110,7 +114,8 @@ public class QueryExecutor(
         await using var scope = Container.Advanced.CreateScope();
         Log.Trace("Invoking query pipeline...");
 
-        await InvokeMiddlewarePipelineAsync<TResult>(resultCardinality, context, 0);
+        await OperationBoundary.InvokeAsync(null, OperationKind.Query,
+            () => InvokeMiddlewarePipelineAsync<TResult>(resultCardinality, context, 0));
 
         Log.Trace("Invoked query pipeline.");
 

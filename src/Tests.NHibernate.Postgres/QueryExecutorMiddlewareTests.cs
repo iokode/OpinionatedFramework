@@ -132,7 +132,7 @@ public class QueryExecutorMiddlewareTests(NHibernateTestsFixture fixture, ITestO
         };
 
         // Act
-        var rawResults = await queryExecutor.QueryResultSetsAsync(resultSets, new[] { "global_directive" }, null);
+        var rawResults = await queryExecutor.QueryResultSetsAsync(null, resultSets, new[] { "global_directive" }, null);
 
         // Assert
         var activeUsers = Assert.IsAssignableFrom<IReadOnlyCollection<UserDto>>(rawResults[0]);

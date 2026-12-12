@@ -12,6 +12,12 @@ namespace IOKode.OpinionatedFramework.Operations.Queries;
 public interface IQueryExecutionContext
 {
     /// <summary>
+    /// The type of the query object being executed, or <see langword="null"/> for a query run from SQL text, which has
+    /// no type.
+    /// </summary>
+    public Type? QueryType { get; }
+
+    /// <summary>
     /// The database transaction associated with the query context, if any.
     /// </summary>
     public IDbTransaction? Transaction { get; }

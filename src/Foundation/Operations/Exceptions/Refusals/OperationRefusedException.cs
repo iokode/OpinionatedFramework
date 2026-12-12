@@ -17,7 +17,7 @@ namespace IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 /// </para>
 /// <para>
 /// A refusal is thrown by the operation itself or by a middleware of its pipeline. It is built without its operation:
-/// <c>OperationBoundary</c> sets it when the refusal leaves the invocation of the operation.
+/// <see cref="OperationBoundary"/> sets it when the refusal leaves the invocation of the operation.
 /// </para>
 /// </remarks>
 public abstract class OperationRefusedException : Exception

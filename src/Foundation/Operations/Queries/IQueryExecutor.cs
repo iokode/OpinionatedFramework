@@ -29,14 +29,19 @@ public interface IQueryExecutor
     /// <summary>
     /// Executes multiple SQL result sets in a single database call and returns one typed collection per result set.
     /// </summary>
+    /// <param name="queryType">
+    /// The type of the query object the result sets belong to, or <see langword="null"/> when they are run from SQL
+    /// text.
+    /// </param>
     /// <param name="resultSets">The result sets to execute.</param>
+    /// <param name="directives">The global directives of the query.</param>
     /// <param name="parameters">The parameters to pass to the queries. Can be null if no parameters are required.</param>
     /// <param name="dbTransaction">The transaction within which the queries should be executed. Can be null.</param>
     /// <param name="cancellationToken">A token to cancel the query.</param>
     /// <returns>
     /// A task representing the asynchronous operation. Each item in the result is a typed <see cref="IReadOnlyCollection{T}"/>.
     /// </returns>
-    public Task<IReadOnlyList<object>> QueryResultSetsAsync(IReadOnlyList<QueryResultSet> resultSets, IReadOnlyList<string> directives, object? parameters, IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<object>> QueryResultSetsAsync(Type? queryType, IReadOnlyList<QueryResultSet> resultSets, IReadOnlyList<string> directives, object? parameters, IDbTransaction? dbTransaction = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Executes an asynchronous query and retrieves a single result of type TResult.

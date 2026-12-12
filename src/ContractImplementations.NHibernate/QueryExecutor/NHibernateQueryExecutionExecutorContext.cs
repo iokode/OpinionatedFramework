@@ -10,6 +10,7 @@ public class NHibernateQueryExecutionExecutorContext : IQueryExecutionContext
 {
     private IReadOnlyList<object> results = Array.Empty<object>();
 
+    public required Type? QueryType { get; init; }
     public required IDbTransaction? Transaction { get; set; }
     public required bool IsExecuted { get; set; }
     public required bool HasMultipleResultSets { get; set; }

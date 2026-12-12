@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Facades;
+using IOKode.OpinionatedFramework.Operations;
 using Command = IOKode.OpinionatedFramework.Operations.Commands.Command;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;
@@ -32,7 +33,8 @@ public class CommandExecutor : ICommandExecutor
 
         await using var scope = Container.Advanced.CreateScope();
         var context = SettableCommandExecutionContext.Create(command.GetType(), this.sharedData, cancellationToken);
-        await InvokeMiddlewarePipelineAsync(command, context, 0);
+        await OperationBoundary.InvokeAsync(command.GetType(), OperationKind.Command,
+            () => InvokeMiddlewarePipelineAsync(command, context, 0));
 
         Log.Trace("Command '{command}' invoked.", command.GetType());
     }
@@ -45,7 +47,8 @@ public class CommandExecutor : ICommandExecutor
 
         await using var scope = Container.Advanced.CreateScope();
         var context = SettableCommandExecutionContext.Create(command.GetType(), sharedData, cancellationToken);
-        var result = await InvokeMiddlewarePipelineAsync<TCommand, TResult>(command, context, 0);
+        var result = await OperationBoundary.InvokeAsync(command.GetType(), OperationKind.Command,
+            () => InvokeMiddlewarePipelineAsync<TCommand, TResult>(command, context, 0));
 
         Log.Trace("Command '{command}' invoked.", command.GetType());
         return result;
