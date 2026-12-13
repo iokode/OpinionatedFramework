@@ -105,7 +105,6 @@ public class ResourceControllersFixture : IAsyncLifetime
                         {
                             options.Filters.Add(new ProducesAttribute("application/json"));
                             options.Filters.Add(new ProducesResponseTypeAttribute(typeof(ProblemDetails), StatusCodes.Status500InternalServerError));
-                            options.Filters.Add(new ProducesResponseTypeAttribute(StatusCodes.Status404NotFound));
                             options.Conventions.Add(new PublicGroupRouteConvention());
                         })
                         .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UpdatableJsonConverter()))
@@ -113,6 +112,7 @@ public class ResourceControllersFixture : IAsyncLifetime
                         services.Configure<ApiBehaviorOptions>(options => options.SuppressModelStateInvalidFilter = suppressModelStateInvalidFilter);
                         services.AddProblemDetails(configureProblemDetails);
                         services.Configure(configureRefusals);
+                        services.ConfigureOptions<OperationRefusedMvcOptionsSetup>();
                         services.AddTransient<OperationRefusedControllerMiddleware>();
                         services.AddTransient<UnhandledExceptionControllerMiddleware>();
                         services.AddOpenApi("v1", options =>

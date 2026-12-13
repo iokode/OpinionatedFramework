@@ -1,6 +1,7 @@
 using System;
 using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
 
@@ -23,4 +24,21 @@ public class OperationRefusedOptions
     /// error (<c>4xx</c>).
     /// </summary>
     public int NotAllowedStatusCode { get; set; } = StatusCodes.Status403Forbidden;
+
+    /// <summary>
+    /// <see cref="NotAllowedStatusCode"/>, once checked that it is a client error.
+    /// </summary>
+    /// <exception cref="OptionsValidationException"><see cref="NotAllowedStatusCode"/> is not a client error (<c>4xx</c>).</exception>
+    internal int GetNotAllowedStatusCode()
+    {
+        if (NotAllowedStatusCode is < 400 or > 499)
+        {
+            throw new OptionsValidationException(Options.DefaultName, typeof(OperationRefusedOptions),
+            [
+                $"'{nameof(OperationRefusedOptions)}.{nameof(NotAllowedStatusCode)}' is '{NotAllowedStatusCode}', which is not a client error (4xx)."
+            ]);
+        }
+
+        return NotAllowedStatusCode;
+    }
 }

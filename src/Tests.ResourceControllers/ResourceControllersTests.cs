@@ -595,19 +595,63 @@ public partial class ResourceControllersTests : IClassFixture<ResourceController
         var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
         var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
 
-        Assert.Equal(3, responses.Count);
+        Assert.Equal(["204", "403", "404", "409", "422", "500"], responses.Keys.Order());
 
         var content204 = responses["204"].Content!;
-        var content404 = responses["404"].Content!;
         var content500 = responses["500"].Content!;
         Assert.NotNull(responses["204"]);
         Assert.Null(content204);
 
-        Assert.Single(content404);
-        Assert.True(content404.ContainsKey("application/json"));
+        foreach (var refusal in new[] { "403", "404", "409", "422" })
+        {
+            var content = responses[refusal].Content!;
+            Assert.Equal(["application/problem+json"], content.Keys);
+        }
 
         Assert.Single(content500);
         Assert.True(content500.ContainsKey("application/json"));
+    }
+
+    [Fact]
+    public async Task OpenApi_ActionOfACommand_DeclaresTheProblemsOfItsRefusals()
+    {
+        // Act
+        var response = await this.client.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["404"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["409"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["403"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ValidationProblemDetails", ((OpenApiSchemaReference) responses["422"].Content!["application/problem+json"].Schema!).Reference.Id);
+    }
+
+    [Fact]
+    public async Task OpenApi_ActionOfAQuery_DeclaresTheRefusalsOfAQueryWithoutInvalidInput()
+    {
+        // Act
+        var response = await this.client.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/not-found-queries/id-{id}"].Operations![HttpMethod.Get].Responses!;
+        Assert.Equal(["200", "403", "404", "409", "500"], responses.Keys.Order());
+    }
+
+    [Fact]
+    public async Task OpenApi_NotAllowedWithItsStatusCodeConfigured_DeclaresIt()
+    {
+        // Act
+        var response = await this.clientWithOtherRefusalOptions.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
+        Assert.Equal(["204", "404", "409", "422", "500"], responses.Keys.Order());
     }
 
     [Fact]

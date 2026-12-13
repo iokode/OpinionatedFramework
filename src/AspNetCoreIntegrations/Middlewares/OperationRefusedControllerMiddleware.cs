@@ -102,24 +102,10 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
                 type: type, detail: refusal.Message),
             RefusedByStateException => factory.CreateProblemDetails(context, StatusCodes.Status409Conflict,
                 type: type, detail: refusal.Message),
-            NotAllowedException => factory.CreateProblemDetails(context, GetNotAllowedStatusCode(),
+            NotAllowedException => factory.CreateProblemDetails(context, options.Value.GetNotAllowedStatusCode(),
                 type: type, detail: refusal.Message),
             _ => throw new UnreachableException($"Unknown category of refusal '{refusal.GetType()}'.")
         };
-    }
-
-    private int GetNotAllowedStatusCode()
-    {
-        var statusCode = options.Value.NotAllowedStatusCode;
-        if (statusCode is < 400 or > 499)
-        {
-            throw new OptionsValidationException(Options.DefaultName, typeof(OperationRefusedOptions),
-            [
-                $"'{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.NotAllowedStatusCode)}' is '{statusCode}', which is not a client error (4xx)."
-            ]);
-        }
-
-        return statusCode;
     }
 
     /// <summary>
