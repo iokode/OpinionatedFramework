@@ -11,7 +11,9 @@ using IOKode.OpinionatedFramework.AspNetCoreIntegrations.Exceptions;
 using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,6 +60,11 @@ namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
 /// <see cref="ProblemDetailsFactory"/>, so the customizations of the application apply to it.
 /// </para>
 /// <para>
+/// The document is written as MVC writes the result of <see cref="ControllerBase.Problem(string, string, int?, string, string)"/>
+/// and <see cref="ControllerBase.ValidationProblem()"/>: as an <see cref="ObjectResult"/>, through the output formatters
+/// of MVC and their content negotiation.
+/// </para>
+/// <para>
 /// It writes nothing when the response has already started, and any exception that is not a refusal goes on untouched.
 /// </para>
 /// </remarks>
@@ -77,10 +84,9 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
             }
 
             var problem = CreateProblem(context, refusal);
-            var jsonOptions = context.RequestServices.GetRequiredService<IOptions<MvcJsonOptions>>().Value.JsonSerializerOptions;
             context.Response.Clear();
-            context.Response.StatusCode = problem.Status!.Value;
-            await context.Response.WriteAsJsonAsync(problem, problem.GetType(), jsonOptions, "application/problem+json");
+            var result = new ObjectResult(problem) { StatusCode = problem.Status };
+            await result.ExecuteResultAsync(new ActionContext(context, context.GetRouteData(), new ActionDescriptor()));
         }
     }
 
