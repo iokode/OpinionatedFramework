@@ -13,7 +13,7 @@ namespace IOKode.OpinionatedFramework.Tests.ResourceControllers;
 public partial class ResourceControllersTests
 {
     [Fact]
-    public async Task EntityNotFound_Returns404WithTheTypeAndTheKey()
+    public async Task EntityNotFound_Returns404WithTheTypeAndTheKeyInItsDetail()
     {
         // Act
         var response = await this.client.GetAsync("/not-found-commands/id-123");
@@ -24,7 +24,7 @@ public partial class ResourceControllersTests
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal(404, problem.GetProperty("status").GetInt32());
         Assert.Equal("No 'NotFoundEntity' was found with the key '123'.", problem.GetProperty("detail").GetString());
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.5", problem.GetProperty("type").GetString());
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal("No 'NotFoundEntity' was found.", problem.GetProperty("detail").GetString());
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.5", problem.GetProperty("type").GetString());
     }
 
     [Fact]
@@ -62,11 +62,11 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal("No 'ResourceNotFoundQueryResult' was found.", problem.GetProperty("detail").GetString());
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.5", problem.GetProperty("type").GetString());
     }
 
     [Fact]
-    public async Task ResourceNotFoundWithCode_Returns404WithItsType()
+    public async Task ResourceNotFoundWithCode_Returns404WithTheTypeBuiltForIt()
     {
         // Act
         var response = await this.client.PatchAsync("/orders/id-5/track", null);
@@ -79,7 +79,7 @@ public partial class ResourceControllersTests
     }
 
     [Fact]
-    public async Task RefusedByStateWithCode_Returns409WithItsType()
+    public async Task RefusedByStateWithCode_Returns409WithTheTypeBuiltForIt()
     {
         // Act
         var response = await this.client.PatchAsync("/orders/id-5/ship", null);
@@ -88,12 +88,12 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal(409, problem.GetProperty("status").GetInt32());
-        Assert.Equal("urn:example:problem:order-shipped", problem.GetProperty("type").GetString());
+        Assert.Equal("https://docs.example.com/conflicts/order-shipped", problem.GetProperty("type").GetString());
         Assert.Equal("The order '5' has already been shipped.", problem.GetProperty("detail").GetString());
     }
 
     [Fact]
-    public async Task RefusedByStateWithoutCode_Returns409WithoutType()
+    public async Task RefusedByStateWithoutCode_Returns409WithTheTypeOfMvc()
     {
         // Act
         var response = await this.client.PatchAsync("/orders/id-5/cancel", null);
@@ -101,12 +101,12 @@ public partial class ResourceControllersTests
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.10", problem.GetProperty("type").GetString());
         Assert.Equal("The order '5' is locked.", problem.GetProperty("detail").GetString());
     }
 
     [Fact]
-    public async Task NotAllowedWithoutCode_Returns403WithoutType()
+    public async Task NotAllowedWithoutCode_Returns403WithTheTypeOfMvc()
     {
         // Act
         var response = await this.client.PatchAsync("/orders/id-5/approve", null);
@@ -115,12 +115,12 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal(403, problem.GetProperty("status").GetInt32());
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.4", problem.GetProperty("type").GetString());
         Assert.Equal("Whoever asked may not approve orders.", problem.GetProperty("detail").GetString());
     }
 
     [Fact]
-    public async Task NotAllowedWithCode_Returns403WithItsType()
+    public async Task NotAllowedWithCode_Returns403WithTheTypeBuiltForIt()
     {
         // Act
         var response = await this.client.PatchAsync("/orders/id-5/audit", null);
@@ -142,11 +142,36 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal(404, problem.GetProperty("status").GetInt32());
+        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.5", problem.GetProperty("type").GetString());
         Assert.Equal("Whoever asked may not approve orders.", problem.GetProperty("detail").GetString());
     }
 
     [Fact]
-    public async Task RefusalWithCode_WithoutPrefixOfTheProblemTypesConfigured_Returns500()
+    public async Task Refusal_IsCustomizedByTheApplication()
+    {
+        // Act
+        var response = await this.clientWithOtherRefusalOptions.PatchAsync("/orders/id-5/cancel", null);
+
+        // Assert
+        var problem = await ReadRefusalProblemAsync(response);
+        Assert.True(problem.GetProperty("customized").GetBoolean());
+    }
+
+    [Fact]
+    public async Task InvalidInput_IsCustomizedByTheApplication()
+    {
+        // Act
+        var response = await this.clientWithOtherRefusalOptions.GetAsync("/users/code-0");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var problem = await ReadRefusalProblemAsync(response);
+        Assert.True(problem.GetProperty("customized").GetBoolean());
+        Assert.True(problem.TryGetProperty("errors", out _));
+    }
+
+    [Fact]
+    public async Task RefusalWithCode_WithoutProblemTypeConfigured_Returns500()
     {
         // Act
         var response = await this.clientWithOtherRefusalOptions.PatchAsync("/orders/id-5/ship", null);
@@ -156,7 +181,7 @@ public partial class ResourceControllersTests
     }
 
     [Fact]
-    public async Task RefusalWithoutCode_WithoutPrefixOfTheProblemTypesConfigured_ReturnsItsStatusCode()
+    public async Task RefusalWithoutCode_WithoutProblemTypeConfigured_ReturnsItsStatusCode()
     {
         // Act
         var response = await this.clientWithOtherRefusalOptions.PatchAsync("/orders/id-5/cancel", null);
@@ -166,7 +191,7 @@ public partial class ResourceControllersTests
     }
 
     [Fact]
-    public async Task InvalidInput_Returns422AsAValidationProblemWithoutType()
+    public async Task InvalidInput_Returns422AsAValidationProblemWithTheTypeOfMvc()
     {
         // Act
         var response = await this.client.GetAsync("/users/code-0");
@@ -175,7 +200,7 @@ public partial class ResourceControllersTests
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await ReadRefusalProblemAsync(response);
         Assert.Equal(422, problem.GetProperty("status").GetInt32());
-        Assert.False(problem.TryGetProperty("type", out _));
+        Assert.Equal("https://tools.ietf.org/html/rfc4918#section-11.2", problem.GetProperty("type").GetString());
         Assert.False(problem.TryGetProperty("detail", out _));
         var errors = problem.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
         Assert.Equal(["The code must be positive."], errors["code"]);

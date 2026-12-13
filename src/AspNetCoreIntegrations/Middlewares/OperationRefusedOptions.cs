@@ -1,3 +1,5 @@
+using System;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using Microsoft.AspNetCore.Http;
 
 namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
@@ -8,16 +10,17 @@ namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
 public class OperationRefusedOptions
 {
     /// <summary>
-    /// The prefix of the <c>type</c> of the problem document of a refusal that has a code, which is this prefix followed
-    /// by the code (<c>urn:example:problem:</c> gives <c>urn:example:problem:order-shipped</c>). It belongs to the
-    /// application. <see langword="null"/> when the application has not configured one: a refusal with a code then
-    /// cannot be answered.
+    /// Builds the <c>type</c> of the problem document of a refusal that has a
+    /// <see cref="OperationRefusedException.Code"/>: a URI reference (RFC 3986) that identifies the problem type, such as
+    /// <c>refusal =&gt; "urn:example:problem:" + refusal.Code</c>. It is called only for refusals with a code, and it
+    /// belongs to the application. <see langword="null"/> when the application has not configured it: a refusal with a
+    /// code then cannot be answered.
     /// </summary>
-    public string? ProblemTypePrefix { get; set; }
+    public Func<OperationRefusedException, string>? ProblemType { get; set; }
 
     /// <summary>
-    /// The status code that answers a <c>NotAllowedException</c>: <c>403</c> by default. It has to be a client error
-    /// (<c>4xx</c>).
+    /// The status code that answers a <see cref="NotAllowedException"/>: <c>403</c> by default. It has to be a client
+    /// error (<c>4xx</c>).
     /// </summary>
     public int NotAllowedStatusCode { get; set; } = StatusCodes.Status403Forbidden;
 }

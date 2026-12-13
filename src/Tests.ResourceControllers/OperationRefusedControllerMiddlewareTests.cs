@@ -19,7 +19,7 @@ namespace IOKode.OpinionatedFramework.Tests.ResourceControllers;
 public class OperationRefusedControllerMiddlewareTests
 {
     [Fact]
-    public async Task RefusalWithCode_WithoutPrefixOfTheProblemTypes_ThrowsInvalidOperation()
+    public async Task RefusalWithCode_WithoutProblemTypeConfigured_ThrowsInvalidOperation()
     {
         // Arrange
         var middleware = new OperationRefusedControllerMiddleware(Options.Create(new OperationRefusedOptions()));
@@ -30,8 +30,28 @@ public class OperationRefusedControllerMiddlewareTests
 
         // Assert
         Assert.Equal(
-            "The refusal 'IOKode.OpinionatedFramework.Tests.ResourceControllers.OperationRefusedControllerMiddlewareTests+OrderShippedException' has the code 'order-shipped', but no prefix of the problem types is configured to build its type: set 'OperationRefusedOptions.ProblemTypePrefix'.",
+            "The refusal 'IOKode.OpinionatedFramework.Tests.ResourceControllers.OperationRefusedControllerMiddlewareTests+OrderShippedException' has the code 'order-shipped', but no way to build the type of its problem document is configured: set 'OperationRefusedOptions.ProblemType'.",
             exception.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a uri")]
+    [InlineData(null)]
+    public async Task RefusalWithCode_ProblemTypeThatIsNotAUriReference_ThrowsInvalidProblemType(string? problemType)
+    {
+        // Arrange
+        var options = new OperationRefusedOptions { ProblemType = _ => problemType! };
+        var middleware = new OperationRefusedControllerMiddleware(Options.Create(options));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<InvalidProblemTypeException>(() =>
+            middleware.InvokeAsync(CreateContext(), _ => throw new OrderShippedException()));
+
+        // Assert
+        Assert.Equal(typeof(OrderShippedException), exception.RefusalType);
+        Assert.Equal("order-shipped", exception.Code);
+        Assert.Equal(problemType, exception.ProblemType);
     }
 
     [Theory]

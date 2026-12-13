@@ -52,9 +52,10 @@ namespace IOKode.OpinionatedFramework.AspNetCoreIntegrations.Middlewares;
 /// <item>an error about the whole command, under <c>$</c>, the root of the request.</item>
 /// </list>
 /// <para>
-/// A refusal with a <see cref="OperationRefusedException.Code"/> has as <c>type</c> the
-/// <see cref="OperationRefusedOptions.ProblemTypePrefix"/> followed by the code; one without a code has no <c>type</c>,
-/// which RFC 9457 reads as <c>about:blank</c>.
+/// A refusal with a <see cref="OperationRefusedException.Code"/> has as <c>type</c> the URI that
+/// <see cref="OperationRefusedOptions.ProblemType"/> builds for it; the <c>type</c> of one without a code is left to
+/// the <see cref="ProblemDetailsFactory"/>, as for any other problem document of MVC. The document is created by the
+/// <see cref="ProblemDetailsFactory"/>, so the customizations of the application apply to it.
 /// </para>
 /// <para>
 /// It writes nothing when the response has already started, and any exception that is not a refusal goes on untouched.
@@ -86,21 +87,19 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
     private ProblemDetails CreateProblem(HttpContext context, OperationRefusedException refusal)
     {
         var factory = context.RequestServices.GetRequiredService<ProblemDetailsFactory>();
-        var problem = refusal switch
+        var type = GetProblemType(refusal);
+        return refusal switch
         {
             InvalidInputException invalidInput => factory.CreateValidationProblemDetails(context,
-                GetModelState(context, invalidInput), StatusCodes.Status422UnprocessableEntity),
+                GetModelState(context, invalidInput), StatusCodes.Status422UnprocessableEntity, type: type),
             ResourceNotFoundException => factory.CreateProblemDetails(context, StatusCodes.Status404NotFound,
-                detail: refusal.Message),
+                type: type, detail: refusal.Message),
             RefusedByStateException => factory.CreateProblemDetails(context, StatusCodes.Status409Conflict,
-                detail: refusal.Message),
+                type: type, detail: refusal.Message),
             NotAllowedException => factory.CreateProblemDetails(context, GetNotAllowedStatusCode(),
-                detail: refusal.Message),
+                type: type, detail: refusal.Message),
             _ => throw new UnreachableException($"Unknown category of refusal '{refusal.GetType()}'.")
         };
-
-        problem.Type = GetProblemType(refusal);
-        return problem;
     }
 
     private int GetNotAllowedStatusCode()
@@ -117,6 +116,10 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
         return statusCode;
     }
 
+    /// <summary>
+    /// The <c>type</c> of the problem document of <paramref name="refusal"/>, or <see langword="null"/> when it has no
+    /// code, so that the <see cref="ProblemDetailsFactory"/> decides it.
+    /// </summary>
     private string? GetProblemType(OperationRefusedException refusal)
     {
         if (refusal.Code is null)
@@ -124,14 +127,20 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
             return null;
         }
 
-        var prefix = options.Value.ProblemTypePrefix;
-        if (string.IsNullOrWhiteSpace(prefix))
+        var problemType = options.Value.ProblemType;
+        if (problemType is null)
         {
             throw new InvalidOperationException(
-                $"The refusal '{refusal.GetType()}' has the code '{refusal.Code}', but no prefix of the problem types is configured to build its type: set '{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.ProblemTypePrefix)}'.");
+                $"The refusal '{refusal.GetType()}' has the code '{refusal.Code}', but no way to build the type of its problem document is configured: set '{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.ProblemType)}'.");
         }
 
-        return prefix + refusal.Code;
+        var type = problemType(refusal);
+        if (string.IsNullOrWhiteSpace(type) || !Uri.IsWellFormedUriString(type, UriKind.RelativeOrAbsolute))
+        {
+            throw new InvalidProblemTypeException(refusal.GetType(), refusal.Code, type);
+        }
+
+        return type;
     }
 
     /// <summary>
