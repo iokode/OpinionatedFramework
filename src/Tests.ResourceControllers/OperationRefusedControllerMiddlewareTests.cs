@@ -19,18 +19,19 @@ namespace IOKode.OpinionatedFramework.Tests.ResourceControllers;
 public class OperationRefusedControllerMiddlewareTests
 {
     [Fact]
-    public async Task RefusalWithCode_WithoutPrefixOfTheProblemTypes_ThrowsProblemTypeNotConfigured()
+    public async Task RefusalWithCode_WithoutPrefixOfTheProblemTypes_ThrowsInvalidOperation()
     {
         // Arrange
         var middleware = new OperationRefusedControllerMiddleware(Options.Create(new OperationRefusedOptions()));
 
         // Act
-        var exception = await Assert.ThrowsAsync<ProblemTypeNotConfiguredException>(() =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             middleware.InvokeAsync(CreateContext(), _ => throw new OrderShippedException()));
 
         // Assert
-        Assert.Equal(typeof(OrderShippedException), exception.RefusalType);
-        Assert.Equal("order-shipped", exception.Code);
+        Assert.Equal(
+            "The refusal 'IOKode.OpinionatedFramework.Tests.ResourceControllers.OperationRefusedControllerMiddlewareTests+OrderShippedException' has the code 'order-shipped', but no prefix of the problem types is configured to build its type: set 'OperationRefusedOptions.ProblemTypePrefix'.",
+            exception.Message);
     }
 
     [Theory]

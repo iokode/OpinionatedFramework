@@ -127,7 +127,8 @@ public class OperationRefusedControllerMiddleware(IOptions<OperationRefusedOptio
         var prefix = options.Value.ProblemTypePrefix;
         if (string.IsNullOrWhiteSpace(prefix))
         {
-            throw new ProblemTypeNotConfiguredException(refusal.GetType(), refusal.Code);
+            throw new InvalidOperationException(
+                $"The refusal '{refusal.GetType()}' has the code '{refusal.Code}', but no prefix of the problem types is configured to build its type: set '{nameof(OperationRefusedOptions)}.{nameof(OperationRefusedOptions.ProblemTypePrefix)}'.");
         }
 
         return prefix + refusal.Code;
