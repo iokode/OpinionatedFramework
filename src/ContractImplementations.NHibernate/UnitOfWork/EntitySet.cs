@@ -27,7 +27,7 @@ public class EntitySet<T> : IEntitySet<T> where T : Entity
         var entity = await _session.GetAsync<T>(id, cancellationToken);
         if (entity == null)
         {
-            throw new EntityNotFoundException(id);
+            throw new EntityNotFoundException(typeof(T), id);
         }
 
         return entity;
@@ -48,7 +48,7 @@ public class EntitySet<T> : IEntitySet<T> where T : Entity
             var result = await criteria.UniqueResultAsync<T>(cancellationToken);
             if (result == null)
             {
-                throw new EmptyResultException();
+                throw new EmptyResultException(typeof(T));
             }
 
             return result;
@@ -83,7 +83,7 @@ public class EntitySet<T> : IEntitySet<T> where T : Entity
         var list = await criteria.ListAsync<T>(cancellationToken);
         if (list.Count == 0)
         {
-            throw new EmptyResultException();
+            throw new EmptyResultException(typeof(T));
         }
 
         return list[0];

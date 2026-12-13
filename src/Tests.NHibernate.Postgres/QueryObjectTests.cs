@@ -3,8 +3,8 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Dapper;
-using IOKode.OpinionatedFramework.Persistence.Queries;
-using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Queries;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
 using IOKode.OpinionatedFramework.Resources.Attributes;
 using IOKode.OpinionatedFramework.ServiceLocation;
 using IOKode.OpinionatedFramework.Tests.NHibernate.Postgres.Config;
@@ -38,7 +38,35 @@ public class QueryObjectTests(NHibernateTestsFixture fixture, ITestOutputHelper 
         Assert.NotNull(attribute);
         Assert.Equal("active user", attribute.Resource);
         Assert.Equal("name", attribute.Key);
-        await Assert.ThrowsAsync<EmptyResultException>(async () => await new GetUserNameQuery { Id = "2" }.InvokeAsync(default));
+    }
+
+    [Fact]
+    public async Task One_NoResult_ThrowsEmptyQueryResultExceptionWithTheTypeOfTheResult()
+    {
+        // Arrange
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, name) VALUES ('1', 'Ivan');");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<EmptyQueryResultException>(async () =>
+            await new GetUserNameQuery { Id = "2" }.InvokeAsync(default));
+
+        // Assert
+        Assert.Equal(typeof(GetUserNameQueryResult), exception.ResultType);
+    }
+
+    [Fact]
+    public async Task ZeroOrOne_MoreThanOneResult_ThrowsNonUniqueQueryResultExceptionWithTheTypeOfTheResult()
+    {
+        // Arrange
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, name) VALUES ('1', 'Ivan');");
+        await npgsqlClient.ExecuteAsync("INSERT INTO users (id, name) VALUES ('2', 'Ivan');");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<NonUniqueQueryResultException>(async () =>
+            await new GetUserIfExistsQuery { Name = "Ivan" }.InvokeAsync(default));
+
+        // Assert
+        Assert.Equal(typeof(GetUserIfExistsQueryResult), exception.ResultType);
     }
 
     [Fact]

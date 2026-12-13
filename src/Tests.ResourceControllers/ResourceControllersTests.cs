@@ -16,16 +16,18 @@ using Xunit.Abstractions;
 
 namespace IOKode.OpinionatedFramework.Tests.ResourceControllers;
 
-public class ResourceControllersTests : IClassFixture<ResourceControllersFixture>
+public partial class ResourceControllersTests : IClassFixture<ResourceControllersFixture>
 {
     private readonly HttpClient client;
     private readonly HttpClient clientWithoutModelStateInvalidFilter;
+    private readonly HttpClient clientWithOtherRefusalOptions;
 
     public ResourceControllersTests(ResourceControllersFixture fixture, ITestOutputHelper output)
     {
         fixture.TestOutputHelperFactory = () => output;
         client = fixture.Client;
         clientWithoutModelStateInvalidFilter = fixture.ClientWithoutModelStateInvalidFilter;
+        clientWithOtherRefusalOptions = fixture.ClientWithOtherRefusalOptions;
     }
 
     [Fact]
@@ -189,7 +191,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task CreateUser_InvalidBody_Returns400WithAnErrorPerFieldByItsJsonPath()
+    public async Task CreateUser_InvalidBody_Returns422WithAnErrorPerFieldByItsJsonPath()
     {
         // Act
         var response = await this.client.PostAsync("/users", new StringContent(
@@ -197,7 +199,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
             Encoding.UTF8, "application/json"));
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(4, errors.Count);
         Assert.Equal(["A name is required."], errors["$.name"]);
@@ -230,7 +232,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task ActionUser_ErrorAboutTheWholeCommand_Returns400UnderTheRoot()
+    public async Task ActionUser_ErrorAboutTheWholeCommand_Returns422UnderTheRoot()
     {
         // Act
         var response = await this.client.PatchAsync("/users/code-41/enable", JsonContent.Create(new
@@ -240,20 +242,20 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
         }));
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["$"], errors.Keys);
         Assert.Equal(["A name is required to enable a user."], errors["$"]);
     }
 
     [Fact]
-    public async Task RetrieveUser_InvalidKey_Returns400ByTheNameOfTheRouteParameter()
+    public async Task RetrieveUser_InvalidKey_Returns422ByTheNameOfTheRouteParameter()
     {
         // Act
         var response = await this.client.GetAsync("/users/code-0");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["code"], errors.Keys);
         Assert.Equal(["The code must be positive."], errors["code"]);
@@ -307,7 +309,7 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
         var response = await this.client.GetAsync("/search-results?text=&page=1");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["text"], errors.Keys);
         Assert.Equal(["A text to search is required."], errors["text"]);
@@ -435,13 +437,13 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
     }
 
     [Fact]
-    public async Task ListUsers_InvalidQueryParameter_Returns400ByTheNameOfTheQueryParameter()
+    public async Task ListUsers_InvalidQueryParameter_Returns422ByTheNameOfTheQueryParameter()
     {
         // Act
         var response = await this.client.GetAsync("/users/by-key/key1-k1/key2-1?param1=101");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errors = await ReadErrorsAsync(response);
         Assert.Equal(["param1"], errors.Keys);
         Assert.Equal(["The first parameter cannot be greater than 100."], errors["param1"]);
@@ -593,19 +595,63 @@ public class ResourceControllersTests : IClassFixture<ResourceControllersFixture
         var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
         var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
 
-        Assert.Equal(3, responses.Count);
+        Assert.Equal(["204", "403", "404", "409", "422", "500"], responses.Keys.Order());
 
         var content204 = responses["204"].Content!;
-        var content404 = responses["404"].Content!;
         var content500 = responses["500"].Content!;
         Assert.NotNull(responses["204"]);
         Assert.Null(content204);
 
-        Assert.Single(content404);
-        Assert.True(content404.ContainsKey("application/json"));
+        foreach (var refusal in new[] { "403", "404", "409", "422" })
+        {
+            var content = responses[refusal].Content!;
+            Assert.Equal(["application/problem+json"], content.Keys);
+        }
 
         Assert.Single(content500);
         Assert.True(content500.ContainsKey("application/json"));
+    }
+
+    [Fact]
+    public async Task OpenApi_ActionOfACommand_DeclaresTheProblemsOfItsRefusals()
+    {
+        // Act
+        var response = await this.client.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["404"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["409"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ProblemDetails", ((OpenApiSchemaReference) responses["403"].Content!["application/problem+json"].Schema!).Reference.Id);
+        Assert.Equal("ValidationProblemDetails", ((OpenApiSchemaReference) responses["422"].Content!["application/problem+json"].Schema!).Reference.Id);
+    }
+
+    [Fact]
+    public async Task OpenApi_ActionOfAQuery_DeclaresTheRefusalsOfAQueryWithoutInvalidInput()
+    {
+        // Act
+        var response = await this.client.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/not-found-queries/id-{id}"].Operations![HttpMethod.Get].Responses!;
+        Assert.Equal(["200", "403", "404", "409", "500"], responses.Keys.Order());
+    }
+
+    [Fact]
+    public async Task OpenApi_NotAllowedWithItsStatusCodeConfigured_DeclaresIt()
+    {
+        // Act
+        var response = await this.clientWithOtherRefusalOptions.GetAsync("/openapi/v1.json");
+
+        // Assert
+        var stream = await response.Content.ReadAsStreamAsync();
+        var document = (await OpenApiDocument.LoadAsync(stream)).Document!;
+        var responses = document.Paths["/orders/do-action"].Operations![HttpMethod.Patch].Responses!;
+        Assert.Equal(["204", "404", "409", "422", "500"], responses.Keys.Order());
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Dapper;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.ServiceLocation;
 using IOKode.OpinionatedFramework.Tests.NHibernate.Postgres.Config;
 using Xunit;
@@ -132,7 +132,7 @@ public class QueryExecutorMiddlewareTests(NHibernateTestsFixture fixture, ITestO
         };
 
         // Act
-        var rawResults = await queryExecutor.QueryResultSetsAsync(resultSets, new[] { "global_directive" }, null);
+        var rawResults = await queryExecutor.QueryResultSetsAsync(null, resultSets, new[] { "global_directive" }, null);
 
         // Assert
         var activeUsers = Assert.IsAssignableFrom<IReadOnlyCollection<UserDto>>(rawResults[0]);

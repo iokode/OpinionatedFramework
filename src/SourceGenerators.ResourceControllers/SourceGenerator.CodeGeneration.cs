@@ -202,8 +202,17 @@ public partial class SourceGenerator
         /// </summary>
         private Parameter[] RequestParameters => HasBody ? RouteParameters : InvocationParameters;
 
-        public string RequestParametersByPropertyString =>
-            $"new Dictionary<string, string> {{ {string.Join(", ", RequestParameters.Select(parameter => $"[\"{parameter.PropertyName}\"] = \"{parameter.Name}\""))} }}";
+        /// <summary>
+        /// One <c>CommandPropertyParameter</c> attribute per parameter of the controller action that reads data of the
+        /// command from the route or the query string: the metadata of the endpoint with which the errors of an invalid
+        /// input are named after where their data came from in the request.
+        /// </summary>
+        public string[] CommandPropertyParameterAttributeStrings =>
+            DataType == "Command"
+                ? RequestParameters
+                    .Select(parameter => $"[CommandPropertyParameter(\"{parameter.PropertyName}\", \"{parameter.Name}\")]")
+                    .ToArray()
+                : [];
 
         /// <summary>
         /// The parameters of the command whose data is read from the body or the query string of the request.
@@ -471,11 +480,10 @@ public partial class SourceGenerator
         using System.Threading.Tasks;
         using IOKode.OpinionatedFramework;
         using IOKode.OpinionatedFramework.AspNetCoreIntegrations;
-        using IOKode.OpinionatedFramework.Resources.Exceptions;
-        using IOKode.OpinionatedFramework.Commands;
-        using IOKode.OpinionatedFramework.Commands.Extensions;
+        using IOKode.OpinionatedFramework.Operations.Commands;
+        using IOKode.OpinionatedFramework.Operations.Commands.Extensions;
         using IOKode.OpinionatedFramework.Facades;
-        using IOKode.OpinionatedFramework.Persistence.Queries;
+        using IOKode.OpinionatedFramework.Operations.Queries;
         using Microsoft.AspNetCore.Http;
         using Microsoft.AspNetCore.Mvc;
         using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -495,6 +503,9 @@ public partial class SourceGenerator
             {{ resource.SourceResourceAttributeString }}
             {{~ if resource.CommandQueryStringAttributeString ~}}
             {{ resource.CommandQueryStringAttributeString }}
+            {{~ end ~}}
+            {{~ for attribute in resource.CommandPropertyParameterAttributeStrings ~}}
+            {{ attribute }}
             {{~ end ~}}
             {{~ if resource.ReturnResponseType == 'Task' ~}}
             [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -526,20 +537,13 @@ public partial class SourceGenerator
                     {{ setter.AccessorName }}(command, {{ setter.Source }}.{{ setter.PropertyName }});
                 }
                 {{~ end ~}}
-                try
-                {
-                    {{~ if resource.GenericArgument ~}}
-                    var result = await command.InvokeAsync(cancellationToken);
-                    return Ok(result);
-                    {{~ else ~}}
-                    await command.InvokeAsync(cancellationToken);
-                    return NoContent();
-                    {{~ end ~}}
-                }
-                catch (InvalidInputException exception) when (ReferenceEquals(exception.Command, command))
-                {
-                    return this.InvalidInput(exception, {{ resource.RequestParametersByPropertyString }});
-                }
+                {{~ if resource.GenericArgument ~}}
+                var result = await command.InvokeAsync(cancellationToken);
+                return Ok(result);
+                {{~ else ~}}
+                await command.InvokeAsync(cancellationToken);
+                return NoContent();
+                {{~ end ~}}
                 {{~ end ~}}
             }
             {{~ for setter in resource.OptionalDataSetters ~}}

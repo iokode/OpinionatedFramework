@@ -1,5 +1,5 @@
 using IOKode.OpinionatedFramework.Drivers.Abstractions;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 
 [assembly: BootstrapDriver<ICommandExecutor,
     IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor.CommandExecutorBootstrapDriver>(

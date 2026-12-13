@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 
 namespace IOKode.OpinionatedFramework.ContractImplementations.NHibernate.QueryExecutor;
 

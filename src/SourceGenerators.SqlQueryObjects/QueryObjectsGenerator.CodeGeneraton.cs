@@ -4,7 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Humanizer;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.Utilities;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -342,7 +343,7 @@ public partial class QueryObjectsGenerator
         using System.Threading;
         using System.Threading.Tasks;
         using IOKode.OpinionatedFramework;
-        using IOKode.OpinionatedFramework.Persistence.Queries;
+        using IOKode.OpinionatedFramework.Operations.Queries;
         {{~ for using in Usings ~}}
         using {{ using }};
         {{~ end ~}}

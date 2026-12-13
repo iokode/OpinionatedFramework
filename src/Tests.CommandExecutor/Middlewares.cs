@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using Xunit;
 
 namespace IOKode.OpinionatedFramework.Tests.CommandExecutor;

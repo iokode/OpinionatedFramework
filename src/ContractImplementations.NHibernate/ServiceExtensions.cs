@@ -2,7 +2,7 @@ using System;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.ContractImplementations.NHibernate.QueryExecutor;
 using IOKode.OpinionatedFramework.ContractImplementations.NHibernate.UnitOfWork;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 

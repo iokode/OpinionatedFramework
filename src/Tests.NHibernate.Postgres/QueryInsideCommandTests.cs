@@ -3,8 +3,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Dapper;
-using IOKode.OpinionatedFramework.Commands;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Commands;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.ServiceLocation;
 using IOKode.OpinionatedFramework.Tests.NHibernate.Postgres.Config;
 using Xunit;
@@ -100,7 +100,7 @@ public class ScopedServiceCapturingMiddleware : QueryMiddleware
     public static ScopedService? Captured { get; private set; }
 
     public override async Task ExecuteAsync(IQueryExecutionContext executionContext,
-        Persistence.Queries.InvokeNextMiddlewareDelegate nextAsync)
+        Operations.Queries.InvokeNextMiddlewareDelegate nextAsync)
     {
         Captured = Locator.Resolve<ScopedService>();
 

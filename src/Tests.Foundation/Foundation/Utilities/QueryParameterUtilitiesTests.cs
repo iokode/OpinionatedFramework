@@ -1,5 +1,6 @@
 using System;
-using IOKode.OpinionatedFramework.Persistence.Queries;
+using IOKode.OpinionatedFramework.Operations.Exceptions;
+using IOKode.OpinionatedFramework.Operations.Queries;
 using IOKode.OpinionatedFramework.Utilities;
 
 namespace IOKode.OpinionatedFramework.Tests.Foundation.Foundation.Utilities;

@@ -5,8 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.ServiceLocation;
-using IOKode.OpinionatedFramework.Commands;
-using IOKode.OpinionatedFramework.Commands.Extensions;
+using IOKode.OpinionatedFramework.Operations.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

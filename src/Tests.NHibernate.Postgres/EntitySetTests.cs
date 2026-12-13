@@ -44,10 +44,12 @@ public class EntitySetTests(NHibernateTestsFixture fixture, ITestOutputHelper ou
         Assert.Equal("javier@example.com", user3.EmailAddress);
         Assert.False(user3.IsActive);
         Assert.Null(userNull);
-        await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
+        var exception = await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
         {
             await repository.GetByIdAsync("4", CancellationToken.None);
         });
+        Assert.Equal(typeof(User), exception.EntityType);
+        Assert.Equal("4", exception.AttemptedId);
     }
     
     [Fact]
@@ -82,7 +84,8 @@ public class EntitySetTests(NHibernateTestsFixture fixture, ITestOutputHelper ou
 
         // Act and Assert
         await Assert.ThrowsAsync<NonUniqueResultException>(async () => { await repository.GetByUsernameAsync("Ivan", CancellationToken.None); });
-        await Assert.ThrowsAsync<EmptyResultException>(async () => { await repository.GetByUsernameAsync("Marta", CancellationToken.None); });
+        var exception = await Assert.ThrowsAsync<EmptyResultException>(async () => { await repository.GetByUsernameAsync("Marta", CancellationToken.None); });
+        Assert.Equal(typeof(User), exception.EntityType);
     }
 
     [Fact]
@@ -155,7 +158,8 @@ public class EntitySetTests(NHibernateTestsFixture fixture, ITestOutputHelper ou
         var repository = unitOfWork.GetRepository<UserRepository>();
 
         // Act and Assert
-        await Assert.ThrowsAsync<EmptyResultException>(async () => { await repository.GetFirstActiveAsync(CancellationToken.None); });
+        var exception = await Assert.ThrowsAsync<EmptyResultException>(async () => { await repository.GetFirstActiveAsync(CancellationToken.None); });
+        Assert.Equal(typeof(User), exception.EntityType);
     }
 
     [Fact]

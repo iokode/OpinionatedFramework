@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using IOKode.OpinionatedFramework.Commands;
+using IOKode.OpinionatedFramework.Operations.Commands;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Exceptions;
 using IOKode.OpinionatedFramework.Resources.Attributes;
 
@@ -12,6 +12,6 @@ public class ResourceNotFoundCommand : Command
 
     protected override Task ExecuteAsync(ICommandExecutionContext executionContext)
     {
-        throw new EntityNotFoundException(Id);
+        throw new EntityNotFoundException(typeof(NotFoundEntity), Id);
     }
 }

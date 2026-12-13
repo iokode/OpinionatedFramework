@@ -10,6 +10,7 @@ using IOKode.OpinionatedFramework.ServiceContainer;
 using IOKode.OpinionatedFramework.ContractImplementations.CommandExecutor;
 using IOKode.OpinionatedFramework.ContractImplementations.NHibernate.Postgres;
 using IOKode.OpinionatedFramework.Logging;
+using IOKode.OpinionatedFramework.Operations.Exceptions.Refusals;
 using IOKode.OpinionatedFramework.Resources.Middlewares;
 using IOKode.OpinionatedFramework.TestHelpers;
 using IOKode.OpinionatedFramework.TestHelpers.Containers;
@@ -34,6 +35,13 @@ public class ResourceControllersFixture : IAsyncLifetime
     /// (<see cref="ApiBehaviorOptions.SuppressModelStateInvalidFilter"/>), so the actions run with it invalid.
     /// </summary>
     public required HttpClient ClientWithoutModelStateInvalidFilter { get; set; }
+
+    /// <summary>
+    /// A client of a host that answers a refusal because whoever asked may not do it with <c>404</c>, has no way to build
+    /// the type of a refusal with a code configured, and customizes every problem document with the extension
+    /// <c>customized</c>.
+    /// </summary>
+    public required HttpClient ClientWithOtherRefusalOptions { get; set; }
 
     public Func<ITestOutputHelper> TestOutputHelperFactory { get; set; } = null!;
     public readonly PostgresContainer PostgresContainer = new();
@@ -64,13 +72,27 @@ public class ResourceControllersFixture : IAsyncLifetime
         }).AddApplicationPart(typeof(ResourceControllersFixture).Assembly);
 
         Container.Services.AddOpenApi("v1");
-        Client = await StartHostAsync(suppressModelStateInvalidFilter: false);
-        ClientWithoutModelStateInvalidFilter = await StartHostAsync(suppressModelStateInvalidFilter: true);
+        Client = await StartHostAsync(suppressModelStateInvalidFilter: false, ConfigureProblemType);
+        ClientWithoutModelStateInvalidFilter = await StartHostAsync(suppressModelStateInvalidFilter: true, ConfigureProblemType);
+        ClientWithOtherRefusalOptions = await StartHostAsync(suppressModelStateInvalidFilter: false,
+            options => options.NotAllowedStatusCode = StatusCodes.Status404NotFound,
+            options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions["customized"] = true);
 
         Container.Initialize();
     }
 
-    private static async Task<HttpClient> StartHostAsync(bool suppressModelStateInvalidFilter)
+    /// <summary>
+    /// Builds the type of a refusal by state under a path of its own, and the type of any other refusal as a URN.
+    /// </summary>
+    private static void ConfigureProblemType(OperationRefusedOptions options)
+    {
+        options.ProblemType = refusal => refusal is RefusedByStateException
+            ? $"https://docs.example.com/conflicts/{refusal.Code}"
+            : $"urn:example:problem:{refusal.Code}";
+    }
+
+    private static async Task<HttpClient> StartHostAsync(bool suppressModelStateInvalidFilter,
+        Action<OperationRefusedOptions> configureRefusals, Action<ProblemDetailsOptions>? configureProblemDetails = null)
     {
         var host = await new HostBuilder()
             .ConfigureWebHost(webBuilder =>
@@ -83,14 +105,15 @@ public class ResourceControllersFixture : IAsyncLifetime
                         {
                             options.Filters.Add(new ProducesAttribute("application/json"));
                             options.Filters.Add(new ProducesResponseTypeAttribute(typeof(ProblemDetails), StatusCodes.Status500InternalServerError));
-                            options.Filters.Add(new ProducesResponseTypeAttribute(StatusCodes.Status404NotFound));
                             options.Conventions.Add(new PublicGroupRouteConvention());
                         })
                         .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UpdatableJsonConverter()))
                         .AddApplicationPart(typeof(ResourceControllersFixture).Assembly);
                         services.Configure<ApiBehaviorOptions>(options => options.SuppressModelStateInvalidFilter = suppressModelStateInvalidFilter);
-                        services.AddProblemDetails();
-                        services.AddTransient<ResourceNotFoundControllerMiddleware>();
+                        services.AddProblemDetails(configureProblemDetails);
+                        services.Configure(configureRefusals);
+                        services.ConfigureOptions<OperationRefusedMvcOptionsSetup>();
+                        services.AddTransient<OperationRefusedControllerMiddleware>();
                         services.AddTransient<UnhandledExceptionControllerMiddleware>();
                         services.AddOpenApi("v1", options =>
                         {
@@ -100,7 +123,7 @@ public class ResourceControllersFixture : IAsyncLifetime
                     .Configure(app =>
                     {
                         app.UseMiddleware<UnhandledExceptionControllerMiddleware>();
-                        app.UseMiddleware<ResourceNotFoundControllerMiddleware>();
+                        app.UseMiddleware<OperationRefusedControllerMiddleware>();
                         app.UseRouting();
                         app.UseEndpoints(endpoints =>
                         {
@@ -118,6 +141,7 @@ public class ResourceControllersFixture : IAsyncLifetime
     {
         Client.Dispose();
         ClientWithoutModelStateInvalidFilter.Dispose();
+        ClientWithOtherRefusalOptions.Dispose();
         await PostgresContainer.DisposeAsync();
     }
 }
