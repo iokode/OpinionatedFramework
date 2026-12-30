@@ -46,7 +46,7 @@ public class UnitOfWork : IUnitOfWork
             throw new InvalidOperationException("No transaction is active.");
         }
 
-        await this.transaction.CommitAsync(cancellationToken);
+        await TranslateConflictsAsync(() => this.transaction.CommitAsync(cancellationToken));
         this.transaction.Dispose();
         this.transaction = null;
     }
@@ -129,6 +129,30 @@ public class UnitOfWork : IUnitOfWork
         await this.session.EvictAsync(entity, cancellationToken);
     }
 
+    public async Task LockAsync<T>(T entity, CancellationToken cancellationToken = default) where T : Entity
+    {
+        ThrowsIfRolledBack();
+
+        if (!IsTransactionActive)
+        {
+            throw new InvalidOperationException("No transaction is active, so the entity cannot be locked.");
+        }
+
+        if (!this.session.Contains(entity))
+        {
+            throw new InvalidOperationException("The unit of work does not track the entity, so it cannot be locked.");
+        }
+
+        try
+        {
+            await this.session.RefreshAsync(entity, LockMode.Upgrade, cancellationToken);
+        }
+        catch (UnresolvableObjectException exception)
+        {
+            throw new ConcurrencyConflictException(exception.EntityName, exception.Identifier, exception);
+        }
+    }
+
     public async Task<bool> HasChangesAsync(CancellationToken cancellationToken)
     {
         ThrowsIfRolledBack();
@@ -191,11 +215,27 @@ public class UnitOfWork : IUnitOfWork
             await BeginTransactionAsync(cancellationToken);
         }
 
-        await this.session.FlushAsync(cancellationToken);
+        await TranslateConflictsAsync(() => this.session.FlushAsync(cancellationToken));
 
         if (!isTransaction)
         {
             await CommitTransactionAsync(cancellationToken);
+        }
+    }
+
+    private static async Task TranslateConflictsAsync(Func<Task> writeAsync)
+    {
+        try
+        {
+            await writeAsync();
+        }
+        catch (StaleObjectStateException exception)
+        {
+            throw new ConcurrencyConflictException(exception.EntityName, exception.Identifier, exception);
+        }
+        catch (StaleStateException exception)
+        {
+            throw new ConcurrencyConflictException(null, null, exception);
         }
     }
 

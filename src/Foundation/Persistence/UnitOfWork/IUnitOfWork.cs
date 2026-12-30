@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using IOKode.OpinionatedFramework.Ensuring;
+using IOKode.OpinionatedFramework.Persistence.UnitOfWork.Exceptions;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder;
 using IOKode.OpinionatedFramework.Persistence.UnitOfWork.QueryBuilder.Filters;
 
@@ -14,6 +15,10 @@ public interface IUnitOfWork : IAsyncDisposable
     
     public Task BeginTransactionAsync(CancellationToken cancellationToken = default);
     
+    /// <exception cref="InvalidOperationException">No transaction is active.</exception>
+    /// <exception cref="ConcurrencyConflictException">
+    /// There were changes not saved yet, and an entity they change was changed or deleted after this unit of work read it.
+    /// </exception>
     public Task CommitTransactionAsync(CancellationToken cancellationToken = default);
     
     public Task RollbackTransactionAsync(CancellationToken cancellationToken = default);
@@ -39,6 +44,21 @@ public interface IUnitOfWork : IAsyncDisposable
     public Task<TId?> GetEntityIdAsync<TEntity, TId>(TEntity entity, CancellationToken cancellationToken = default) where TEntity : Entity;
 
     public Task StopTrackingAsync<T>(T entity, CancellationToken cancellationToken = default) where T : Entity;
+
+    /// <summary>
+    /// Locks an entity until the active transaction ends and reads its current data, so that whatever is decided on it
+    /// stays true until then. Any other unit of work that locks or changes the same entity waits.
+    /// </summary>
+    /// <remarks>
+    /// The changes made to the entity that are not saved yet are lost, so it is locked before it is changed.
+    /// </remarks>
+    /// <param name="entity">The entity, which this unit of work tracks.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <exception cref="InvalidOperationException">
+    /// No transaction is active, or this unit of work does not track the entity.
+    /// </exception>
+    /// <exception cref="ConcurrencyConflictException">The entity no longer exists.</exception>
+    public Task LockAsync<T>(T entity, CancellationToken cancellationToken = default) where T : Entity;
 
     public Task<bool> HasChangesAsync(CancellationToken cancellationToken);
     
@@ -74,6 +94,10 @@ public interface IUnitOfWork : IAsyncDisposable
     /// Persist tracked changes into the persistent storage.
     /// </summary>
     /// <param name="cancellationToken">A cancellation token.</param>
+    /// <exception cref="ConcurrencyConflictException">
+    /// An entity changed or was deleted after this unit of work read it. Whether a change is detected depends on how the
+    /// entity is mapped.
+    /// </exception>
     /// <exception cref="UnitOfWorkException"/>
     public Task SaveChangesAsync(CancellationToken cancellationToken);
 
